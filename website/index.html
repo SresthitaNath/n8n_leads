@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eubrics Lead Enquiry</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="container">
+    <div class="form-card">
+
+        <h1>Lead Enquiry</h1>
+
+        <p class="subtitle">
+            Tell us about your requirements and we'll connect you with the right solution.
+        </p>
+
+        <form id="leadForm">
+
+            <div class="input-group">
+                <label for="name">Full Name</label>
+                <input
+                    type="text"
+                    id="name"
+                    name="name"
+                    placeholder="John Doe"
+                    required>
+            </div>
+
+            <div class="input-group">
+                <label for="email">Email Address</label>
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    placeholder="john@example.com"
+                    required>
+            </div>
+
+            <div class="input-group">
+                <label for="query">How can we help?</label>
+                <textarea
+                    id="query"
+                    name="query"
+                    rows="6"
+                    placeholder="Tell us about your requirements..."
+                    required></textarea>
+            </div>
+
+            <input
+                type="hidden"
+                id="visitedPages"
+                name="visitedPages"
+                value="Home, AI Sales Bots, Pricing, Case Studies">
+
+            <button type="submit" id="submitBtn">
+                Submit Enquiry
+            </button>
+
+        </form>
+
+    </div>
+</div>
+
+<script src="script.js"></script>
+
+</body>
+</html>

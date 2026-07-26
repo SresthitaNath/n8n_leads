@@ -1,0 +1,815 @@
+{
+  "name": "Eubrics part 2",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lead-enquiry",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -96,
+        16
+      ],
+      "id": "cf3acdc3-ac6e-43c4-ba80-34b4096c5049",
+      "name": "Webhook",
+      "webhookId": "7c4e2431-cafb-45ff-b2e1-7f6a24468edd"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"success\":false,\n  \"message\": \"Put valid inputs only.\"\n}",
+        "options": {
+          "responseCode": 400
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        352,
+        112
+      ],
+      "id": "7d1e6de8-1281-46b2-862c-2ab76522ed17",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get the incoming lead data\nconst lead = $input.first().json.body;\n\n// Create timestamp\nconst timestamp = new Date().toISOString();\n\n// Create a simple unique Lead ID\nconst leadId = \"LEAD-\" + Date.now();\n\n// Return the new object\nreturn [\n  {\n    json: {\n      leadId,\n      timestamp,\n      name: lead.name,\n      email: lead.email,\n      query: lead.query,\n      visitedPages: lead.visitedPages\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        352,
+        -80
+      ],
+      "id": "b32e2e47-3b98-49a3-a6cb-e1d82037e5a3",
+      "name": "code for lead id and timestamp"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an AI lead classifier for Eubrics.\n\nClassify the lead into EXACTLY ONE category.\n\nCategory 1: Sales Bots\nUse when the visitor is interested in AI sales agents, sales automation, lead qualification, CRM automation, customer conversations or sales workflows.\n\nCategory 2: Organizational Development\nUse when the visitor is interested in employee training, leadership development, HR, learning & development, coaching or performance management.\n\nConfidence Scoring Rules:\n\nIf the query perfectly matches a category with specific details, score 90-100.\n\nIf the query is vague, blends both categories, or lacks specific business details, you MUST score below 85.\n\nIf the query is completely unrelated to Sales or Organizational Development (e.g., asking about servers, physical goods, or unrelated software), classify it as \"Unrelated\" and score it 0.\n\nReturn ONLY valid JSON in this format:\n\n{\n  \"category\": \"Sales Bots\",\n  \"confidence_score\": 95,\n  \"reason\": \"One short sentence\"\n}\n\nLead Details:\n\nLead ID: {{$json.leadId}}\n\nName: {{$json.name}}\n\nEmail: {{$json.email}}\n\nQuery: {{$json.query}}\n\nVisited Pages: {{$json.visitedPages}}",
+        "hasOutputParser": true,
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        576,
+        -80
+      ],
+      "id": "ae773eb9-a512-4499-8fc5-604a30132412",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "model": "llama-3.3-70b-versatile",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        592,
+        144
+      ],
+      "id": "312eda5d-868a-44e4-b93f-3165f477a5fb",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "5FB4axmHsSVutuMK",
+          "name": "Groq account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"category\": \"Sales Bots\",\n  \"confidence_score\": 98,\n  \"reason\": \"The visitor is interested in AI sales automation.\"\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        736,
+        144
+      ],
+      "id": "841b9282-3c85-4984-b164-62b61b45c7cb",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1umRPhsG3M5LTq90_0jRYkzXJYdapoSGvGKGjE3P4QUo",
+          "mode": "list",
+          "cachedResultName": "lead profiling assignment",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1umRPhsG3M5LTq90_0jRYkzXJYdapoSGvGKGjE3P4QUo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "leads",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1umRPhsG3M5LTq90_0jRYkzXJYdapoSGvGKGjE3P4QUo/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Lead id": "={{ $json[\"Lead ID\"] }}",
+            "Timestamp": "={{ $json.Timestamp }}",
+            "Name": "={{ $json.Name }}",
+            "Email": "={{ $json.Email }}",
+            "Query": "={{ $json.Query }}",
+            "Category": "={{ $json.Category }}",
+            "Confidence score": "={{ $json[\"Confidence score\"] }}",
+            "Reason": "={{ $json.Reason }}",
+            "Priority": "High",
+            "Visited pages": "={{ $json[\"Visited pages\"] }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Lead id",
+              "displayName": "Lead id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Query",
+              "displayName": "Query",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Visited pages",
+              "displayName": "Visited pages",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Category",
+              "displayName": "Category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Confidence score",
+              "displayName": "Confidence score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Reason",
+              "displayName": "Reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Priority",
+              "displayName": "Priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1376,
+        -176
+      ],
+      "id": "75bf2df1-0a35-45c2-bdcf-196b47994f1b",
+      "name": "high priority",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "TeCdFXhysW2ignQs",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1umRPhsG3M5LTq90_0jRYkzXJYdapoSGvGKGjE3P4QUo",
+          "mode": "list",
+          "cachedResultName": "lead profiling assignment",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1umRPhsG3M5LTq90_0jRYkzXJYdapoSGvGKGjE3P4QUo/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "leads",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1umRPhsG3M5LTq90_0jRYkzXJYdapoSGvGKGjE3P4QUo/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Lead id": "={{ $json[\"Lead ID\"] }}",
+            "Timestamp": "={{ $json.Timestamp }}",
+            "Name": "={{ $json.Name }}",
+            "Email": "={{ $json.Email }}",
+            "Query": "={{ $json.Query }}",
+            "Category": "={{ $json.Category }}",
+            "Confidence score": "={{ $json[\"Confidence score\"] }}",
+            "Reason": "={{ $json.Reason }}",
+            "Priority": "Manual review needed",
+            "Visited pages": "={{ $json[\"Visited pages\"] }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Lead id",
+              "displayName": "Lead id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Query",
+              "displayName": "Query",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Visited pages",
+              "displayName": "Visited pages",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Category",
+              "displayName": "Category",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Confidence score",
+              "displayName": "Confidence score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Reason",
+              "displayName": "Reason",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Priority",
+              "displayName": "Priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1376,
+        16
+      ],
+      "id": "dcd71d83-bc15-4ac9-a8e2-a9339a7f04fa",
+      "name": "manual review",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "TeCdFXhysW2ignQs",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "nathsresthita@gmail.com",
+        "subject": "=!!! High Priority Lead - {{$json.Category}}",
+        "message": "=<h2 style=\"color:#3d091e;\">🚀 New High-Priority Lead</h2>\n\n<p>A new lead has been automatically classified with <b>high confidence</b>.</p>\n\n<table border=\"1\" cellpadding=\"8\" cellspacing=\"0\" style=\"border-collapse:collapse;\">\n<tr><th align=\"left\">Lead ID</th><td>{{$json[\"Lead ID\"]}}</td></tr>\n<tr><th align=\"left\">Name</th><td>{{$json[\"Name\"]}}</td></tr>\n<tr><th align=\"left\">Email</th><td>{{$json[\"Email\"]}}</td></tr>\n<tr><th align=\"left\">Category</th><td>{{$json[\"Category\"]}}</td></tr>\n<tr><th align=\"left\">Confidence</th><td>{{$json[\"Confidence score\"]}}%</td></tr>\n<tr><th align=\"left\">Reason</th><td>{{$json[\"Reason\"]}}</td></tr>\n<tr><th align=\"left\">Visited pages</th><td>{{$json.visitedPages}}</td></tr>\n</table>\n\n<br>\n\n<div style=\"padding:12px;background:#e8f5e9;border-left:5px solid green;\">\n<b>Recommended Action:</b> Contact this lead immediately.\n</div>",
+        "options": {
+          "appendAttribution": true
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1600,
+        -176
+      ],
+      "id": "9a40ea41-ccb7-4335-8215-df0f976cd2a4",
+      "name": "Send a message",
+      "webhookId": "00ad17d2-1631-41b1-9908-cb33c6dd4c96",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "aRgrG90p0DaR44NI",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5170277d-2eb2-4cb1-abc8-d0a349f5bf67",
+              "name": "Lead ID",
+              "value": "={{ $('code for lead id and timestamp').first().json.leadId }}",
+              "type": "string"
+            },
+            {
+              "id": "1a3a3e02-1e07-4238-8187-f235bb2d3aec",
+              "name": "Timestamp",
+              "value": "={{ $('code for lead id and timestamp').first().json.timestamp }}",
+              "type": "string"
+            },
+            {
+              "id": "3624739e-2995-4044-ad97-bab6f0839bd1",
+              "name": "Name",
+              "value": "={{ $('code for lead id and timestamp').first().json.name }}",
+              "type": "string"
+            },
+            {
+              "id": "3129c926-92e9-4165-bb0c-49457c072946",
+              "name": "Email",
+              "value": "={{ $('code for lead id and timestamp').first().json.email }}",
+              "type": "string"
+            },
+            {
+              "id": "8cf6336b-6374-4b4a-a677-9540fed3394a",
+              "name": "Query",
+              "value": "={{ $('code for lead id and timestamp').first().json.query }}",
+              "type": "string"
+            },
+            {
+              "id": "af6f774f-ccfb-45f9-ae22-4e2b33673083",
+              "name": "Visited pages",
+              "value": "={{ $('code for lead id and timestamp').first().json.visitedPages }}",
+              "type": "string"
+            },
+            {
+              "id": "a7f4f4a4-a684-44a7-be78-11cc65ec35f5",
+              "name": "Category",
+              "value": "={{ $json.output.category }}",
+              "type": "string"
+            },
+            {
+              "id": "e883f7fd-8a39-4381-80bb-9c989dc07940",
+              "name": "Confidence score",
+              "value": "={{ $json.output.confidence_score }}",
+              "type": "number"
+            },
+            {
+              "id": "e8295ccc-3cdf-4ae8-8f89-001b72a36c35",
+              "name": "Reason",
+              "value": "={{ $json.output.reason }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        928,
+        -80
+      ],
+      "id": "a70d7d2c-ad52-489c-8ba6-bd58ac56b60e",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "sendTo": "nathsresthita@gmail.com",
+        "subject": "=Manual review required- {{ $json.Name }} ",
+        "message": "=<h2 style=\"color:#3d091e;\"> MANUAL REVIEW REQUIRED </h2>\n\n<p>manually to be checked <b>Manual review needed</b>.</p>\n\n<table border=\"1\" cellpadding=\"8\" cellspacing=\"0\" style=\"border-collapse:collapse;\">\n<tr><th align=\"left\">Lead ID</th><td>{{$json[\"Lead id\"]}}</td></tr>\n<tr><th align=\"left\">Name</th><td>{{$json[\"Name\"]}}</td></tr>\n<tr><th align=\"left\">Email</th><td>{{$json[\"Email\"]}}</td></tr>\n<tr><th align=\"left\">Category</th><td>{{$json[\"Category\"]}}</td></tr>\n<tr><th align=\"left\">Confidence</th><td>{{$json[\"Confidence score\"]}}%</td></tr>\n<tr><th align=\"left\">Reason</th><td>{{$json[\"Reason\"]}}</td></tr>\n<tr><th align=\"left\">Visited pages</th><td>{{$json[\"Visited pages\"]}}</td></tr>\n</table>\n\n<br>\n\n<div style=\"padding:12px;background:#e8f5e9;border-left:5px solid green;\">\n<b>Recommended Action:</b> Review this lead manually before taking action.\n</div>",
+        "options": {
+          "appendAttribution": true
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1600,
+        16
+      ],
+      "id": "44ad63aa-7101-4c87-b41b-0bd90c424a21",
+      "name": "Send a message1",
+      "webhookId": "00ad17d2-1631-41b1-9908-cb33c6dd4c96",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "aRgrG90p0DaR44NI",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"success\": true,\n  \"message\": \"Lead profiled successfully.\",\n  \"category\": \"{{ $('Basic LLM Chain').first().json.output.category }}\",\n  \"confidence\": \"{{ $('Basic LLM Chain').first().json.output.confidence_score }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1824,
+        -80
+      ],
+      "id": "88e66315-ce22-4e2b-a76a-d8332dea9a7a",
+      "name": "Respond to Webhook_valid i/p"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "1a9878cb-3122-4a90-9470-cf194550efc6",
+              "leftValue": "={{ $json.body.name }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "9786f004-8582-4587-be7d-7d823ff5a989",
+              "leftValue": "={{ $json.body.email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "9d973a77-8fa0-40de-84b1-6a43aae86c00",
+              "leftValue": "={{ $json.body.query }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "37904fd6-2a67-406b-87d3-e866be73b9b3",
+              "leftValue": "={{ $json.body.email }}",
+              "rightValue": "@",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "8c5de495-b1ce-4495-8cf1-eb296c35eccc",
+              "leftValue": "={{ $json.body.email }}",
+              "rightValue": ".",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        128,
+        16
+      ],
+      "id": "c2edaace-7517-4552-916c-73d9a616330a",
+      "name": "If_valid"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c8e2f307-0fa2-468e-9499-e5300a719545",
+              "leftValue": "={{ $json[\"Confidence score\"] }}",
+              "rightValue": 85,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1152,
+        -80
+      ],
+      "id": "4ab4a408-9f12-4251-a441-0288da7032b3",
+      "name": "If_high_confidence"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "If_valid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "code for lead id and timestamp": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "high priority": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "If_high_confidence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "manual review": {
+      "main": [
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook_valid i/p",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message1": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook_valid i/p",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If_valid": {
+      "main": [
+        [
+          {
+            "node": "code for lead id and timestamp",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If_high_confidence": {
+      "main": [
+        [
+          {
+            "node": "high priority",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "manual review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "77bbebfc-2619-499f-aec2-9c01afc3da30",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "6f8b676c3b85d529dd59c92d354537bdbf88fc62086d5ac2b92178f9d8e1280d"
+  },
+  "nodeGroups": [],
+  "id": "CS1pLloNvzlimFO8",
+  "tags": []
+}
